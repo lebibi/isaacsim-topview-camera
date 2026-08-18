@@ -1,0 +1,36 @@
+# Formatting and linting only. The extension is loaded by Kit, not installed as a
+# package, so there is no build backend here on purpose.
+#
+#   ruff format .          format
+#   ruff check . --fix     lint
+#   pyright                types
+
+[tool.ruff]
+line-length = 90
+target-version = "py310"
+extend-exclude = ["docs/assets"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "RUF"]
+ignore = [
+    # Kit modules only exist inside a running Kit, so a lot of imports are
+    # deliberately local to the function that needs them.
+    "PLC0415",
+    # Failures here must never take the simulation down, so broad excepts are
+    # the point rather than an oversight.
+    "BLE001",
+    # Every omni.ui container is its own `with`, and collapsing them hides which
+    # widget belongs to which frame.
+    "SIM117",
+    # contextlib.suppress in a per-frame path costs a context manager per call.
+    "SIM105",
+]
+
+[tool.pyright]
+include = ["lebibi"]
+# omni, carb, pxr and isaacsim ship no stubs and only resolve inside Kit's own
+# interpreter, so a check run anywhere else cannot see them.
+reportMissingImports = "none"
+reportMissingModuleSource = "none"
+pythonVersion = "3.10"
+typeCheckingMode = "basic"

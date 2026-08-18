@@ -1,0 +1,62 @@
+[package]
+version = "0.1.0"
+category = "Rendering"
+title = "Top View Camera"
+description = "Orthographic top-down camera framed automatically from a prim's world bounds, with a high resolution still capture and an optional live stream."
+authors = ["lebibi"]
+license = "Apache-2.0"
+licenseFile = "LICENSE"
+repository = "https://github.com/lebibi/isaacsim-topview-camera"
+keywords = ["camera", "orthographic", "topdown", "capture", "floorplan", "warehouse"]
+readme = "README.md"
+changelog = "docs/CHANGELOG.md"
+
+[dependencies]
+"omni.usd" = {}
+# Kit's own microservice server, so this can be driven over HTTP as well as by a
+# Kit action. Optional. Without it there is no HTTP surface and nothing else
+# changes, which is what happens in a Kit that ships no services.
+"omni.services.core" = { optional = true }
+"omni.services.transport.server.http" = { optional = true }
+
+# The stream reads the render target directly, not through omni.replicator,
+# whose SyntheticData graph disables DLSS and moves the readback onto the render
+# thread.
+"omni.kit.hydra_texture" = {}
+"omni.kit.renderer.capture" = {}
+# Lets the tool be driven with no UI at all.
+"omni.kit.actions.core" = {}
+"omni.ui" = {}
+"omni.kit.menu.utils" = {}
+"isaacsim.gui.components" = {}
+# SelectPrimWidget opens the stage relationship picker, which lives in these.
+"omni.kit.property.usd" = {}
+"omni.kit.window.popup_dialog" = {}
+
+[[python.module]]
+name = "lebibi.topview"
+
+[settings]
+# The RTX presets. Off means we never write a /rtx/ setting outside tonemapping,
+# for a host that owns its render settings.
+exts."lebibi.topview".render_profiles.enabled = true
+# "uid:gid" to chown what is written. A container running as root on a mounted
+# volume otherwise leaves files nobody outside can read or remove.
+exts."lebibi.topview".output.owner = ""
+exts."lebibi.topview".still.dir = "/tmp/topview"
+exts."lebibi.topview".still.pixels_per_metre = 25.0
+exts."lebibi.topview".still.target = "/World"
+exts."lebibi.topview".still.cut_z = 0.0
+exts."lebibi.topview".still.margin = 0.02
+# Thrown-away frames that let the denoiser converge. Past 50 the image stops
+# visibly improving and each one is a full ray trace.
+exts."lebibi.topview".still.warmup_frames = 50
+exts."lebibi.topview".still.profile = "full"
+exts."lebibi.topview".still.film_iso = 400.0
+# Read when a camera is created without overrides. Nothing is advertised until
+# one is, since a camera nobody asked for is a render target nobody chose.
+exts."lebibi.topview".stream.topic = "/topview/image/compressed"
+exts."lebibi.topview".stream.width = 1280
+# 0 derives the height from the target's aspect, so nothing is letterboxed.
+exts."lebibi.topview".stream.height = 0
+exts."lebibi.topview".stream.jpeg_quality = 80
